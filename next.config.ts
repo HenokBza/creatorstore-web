@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  allowedDevOrigins: [
+    "reconvene-husked-reformer.ngrok-free.dev",
+  ],
 };
 
 export default nextConfig;

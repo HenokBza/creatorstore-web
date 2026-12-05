@@ -8,7 +8,7 @@ import { collection, query, where, getDocs } from "firebase/firestore";
 const countries = [
   { name: "Canada", flag: "🇨🇦", code: "+1" },
   { name: "United States", flag: "🇺🇸", code: "+1" },
-  { name: "Ethiopia", flag: "🇪🇹", code: "+251" },
+  { name: "Ethiopia", flag: "🇪🇹", code: "+2519" },
   { name: "United Kingdom", flag: "🇬🇧", code: "+44" },
   { name: "Australia", flag: "🇦🇺", code: "+61" },
   { name: "Germany", flag: "🇩🇪", code: "+49" },
