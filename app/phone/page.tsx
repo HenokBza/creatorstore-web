@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { db } from "@/lib/firebase";
+import { collection, query, where, getDocs } from "firebase/firestore";
 
 const countries = [
   { name: "Canada", flag: "🇨🇦", code: "+1" },
@@ -19,7 +21,7 @@ const countries = [
 export default function PhonePage() {
   const router = useRouter();
 
-  const [countryIndex, setCountryIndex] = useState(2); // Default to Ethiopia
+  const [countryIndex, setCountryIndex] = useState(2); // Default to Ethiopia if you want, or 0
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -29,14 +31,12 @@ export default function PhonePage() {
   const handleContinue = async () => {
     setError("");
 
-    const trimmedPhone = phone.trim();
-
-    if (!trimmedPhone) {
+    if (!phone.trim()) {
       setError("Please enter your phone number.");
       return;
     }
 
-    if (!trimmedPhone.startsWith(selected.code)) {
+    if (!phone.startsWith(selected.code)) {
       setError(`Phone number must start with ${selected.code}`);
       return;
     }
@@ -44,13 +44,45 @@ export default function PhonePage() {
     setLoading(true);
 
     try {
+      // IF ETHIOPIA: Check Firestore for payment verification whitelist
+      if (selected.name === "Ethiopia") {
+        const q = query(
+          collection(db, "pendingApplications"),
+          where("phone", "==", phone.trim())
+        );
+        const querySnapshot = await getDocs(q);
+
+        if (querySnapshot.empty) {
+          // No record found at all -> redirect to registration/payment page
+          router.push(`/register?phone=${encodeURIComponent(phone.trim())}`);
+          return;
+        }
+
+        let isApproved = false;
+        querySnapshot.forEach((doc) => {
+          const data = doc.data();
+          if (data.isActive === true) {
+            isApproved = true;
+          }
+        });
+
+        if (!isApproved) {
+          // Record exists, but payment hasn't been verified/activated yet
+          setError("We see your application! If you already transferred the 300 Birr to 0922086245, please wait until you receive your confirmation SMS. We will activate your account shortly. If you have not paid Please complete payment to 0922086245. Thank you");
+          setLoading(false);
+          return;
+        }
+      }
+
+      // FOR OTHER COUNTRIES OR APPROVED ETHIOPIAN USERS: Save and proceed
       localStorage.setItem("signupCountry", selected.name);
-      localStorage.setItem("signupPhone", trimmedPhone);
+      localStorage.setItem("signupPhone", phone.trim());
 
       router.push("/signup");
     } catch (err) {
-      console.error("Error continuing to signup:", err);
+      console.error("Error checking verification status:", err);
       setError("Something went wrong. Please try again.");
+    } finally {
       setLoading(false);
     }
   };
@@ -181,4 +213,4 @@ export default function PhonePage() {
       </div>
     </div>
   );
-}
+}       
