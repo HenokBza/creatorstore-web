@@ -144,15 +144,33 @@ export async function applyFabricToken(): Promise<string> {
     cache: "no-store",
   });
 
-  const data = await response.json();
+  const rawText = await response.text();
+  console.log("TELEBIRR TOKEN RAW:", response.status, rawText);
 
-  if (!response.ok || !data?.token) {
+  let data: Record<string, unknown>;
+  try {
+    data = JSON.parse(rawText) as Record<string, unknown>;
+  } catch {
+    throw new Error(`Failed to parse Telebirr token response: ${rawText}`);
+  }
+
+  const token =
+    typeof data.token === "string"
+      ? data.token
+      : typeof (data.biz_content as Record<string, unknown> | undefined)?.token ===
+        "string"
+      ? ((data.biz_content as Record<string, unknown>).token as string)
+      : "";
+
+  if (!response.ok || !token) {
     throw new Error(
-      `Failed to apply Telebirr fabric token: ${data?.msg || response.statusText}`
+      `Failed to apply Telebirr fabric token: ${String(
+        data?.msg || response.statusText
+      )}`
     );
   }
 
-  return String(data.token);
+  return token;
 }
 
 export async function createTelebirrPreOrder(
